@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cade & Matt — Agency OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- PDF Generation Libraries -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1e1e1e;
+    --border: #2a2a2a;
+    --border2: #333;
+    --text: #f0ede8;
+    --muted: #666;
+    --muted2: #888;
+    --green: #b8f76a;
+    --green-dim: #2a3d12;
+    --amber: #f7c26a;
+    --amber-dim: #3d2f12;
+    --red: #f76a6a;
+    --red-dim: #3d1212;
+    --blue: #6ab8f7;
+    --blue-dim: #12253d;
+    --purple: #b86af7;
+    --purple-dim: #2a123d;
+    --font: 'Syne', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+  }
+
+  /* Sidebar Layout */
+  .sidebar {
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 2rem 1.5rem;
+    flex-shrink: 0;
+  }
+  
+  .brand h1 {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--green);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 5px;
+  }
+  .brand p {
+    font-size: 11px;
+    color: var(--muted2);
+    font-family: var(--mono);
+    margin-bottom: 1.5rem;
+  }
+
+  /* Profile Switcher */
+  .profile-switcher {
+    display: flex;
+    background: var(--surface2);
+    padding: 4px;
+    border-radius: 8px;
+    margin-bottom: 2rem;
+    border: 1px solid var(--border);
+  }
+  .profile-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--muted2);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 6px 0;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .profile-btn:hover { color: var(--text); }
+  .profile-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    border: 1px solid var(--border2);
+  }
+
+  .nav-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-grow: 1;
+  }
+  .nav-btn {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted2);
+    font-family: var(--mono);
+    font-size: 13px;
+    text-align: left;
+    padding: 10px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .nav-btn:hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .nav-btn.active {
+    background: var(--surface2);
+    border-color: var(--border2);
+    color: var(--green);
+    font-weight: 500;
+  }
+
+  .system-status {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--amber);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px;
+    background: var(--amber-dim);
+    border-radius: 6px;
+  }
+  .system-status.online {
+    color: var(--green);
+    background: var(--green-dim);
+  }
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  /* Main Content Area */
+  .main-content {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 2rem 3rem;
+    position: relative;
+  }
+
+  .view-section {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .view-section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Dashboard Metrics */
+  .view-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .view-header h2 {
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .action-btn {
+    background: var(--green);
+    color: #0d0d0d;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .action-btn:hover { opacity: 0.9; }
+  .action-btn:active { transform: scale(0.97); }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 15px;
+    margin-bottom: 2rem;
+  }
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+  .metric-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+  .metric-val {
+    font-size: 26px;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .metric-val.g { color: var(--green); }
+  .metric-val.r { color: var(--red); }
+  
+  /* Kanban Board */
+  .kanban-board {
+    display: flex;
+    gap: 15px;
+    height: calc(100vh - 150px);
+    overflow-x: auto;
+    padding-bottom: 1rem;
+  }
+  .kanban-col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 280px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .col-header {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted2);
+    display: flex;
+    justify-content: space-between;
+  }
+  .col-count { background: var(--surface2); padding: 2px 8px; border-radius: 10px; font-size: 10px; }
+  .col-body {
+    padding: 10px;
+    flex-grow: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 100px;
+  }
+  
+  /* Kanban Card */
+  .k-card {
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 12px;
+    cursor: grab;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .k-card:hover { border-color: var(--green); }
+  .k-card:active { cursor: grabbing; transform: scale(0.98); }
+  .k-card-title { font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+  .k-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+  .k-card-amt { color: var(--green); font-weight: 500; }
+  
+  /* Tables (CRM & Finances) */
+  .data-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 8px;
+    background: transparent;
+    border: none;
+  }
+  .data-table th {
+    background: transparent;
+    padding: 8px 16px;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td {
+    padding: 16px;
+    background: var(--surface);
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .data-table td:first-child { border-left: 1px solid var(--border); border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+  .data-table td:last-child { border-right: 1px solid var(--border); border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+  .data-table tr { transition: transform 0.15s, box-shadow 0.15s; }
+  .data-table tbody tr:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; }
+  .data-table tbody tr:hover td { background: var(--surface2); border-color: var(--border2); }
+
+  .badge {
+    font-size: 10px;
+    font-family: var(--mono);
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    display: inline-block;
+  }
+  .b-paid    { background: var(--green-dim); color: var(--green); }
+  .b-pending { background: var(--amber-dim); color: var(--amber); }
+
+  .link-btn {
+    color: var(--blue);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .link-btn:hover { text-decoration: underline; }
+
+  /* Modals */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-content {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 500px;
+    padding: 2rem;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-header { margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;}
+  .modal-title { font-weight: 700; font-size: 18px; }
+  .close-modal { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 20px; }
+  
+  .form-group { margin-bottom: 15px; }
+  .form-group label { display: block; font-size: 11px; color: var(--muted2); font-family: var(--mono); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .form-group textarea { resize: vertical; min-height: 100px; }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--green); }
+  .btn-submit {
+    width: 100%; background: var(--green); color: #0d0d0d; border: none; border-radius: 8px;
+    font-family: var(--font); font-size: 14px; font-weight: 700; padding: 12px; margin-top: 10px; cursor: pointer;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+  }
+
+  /* Utilities */
+  .del-btn { background: none; border: none; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 4px; }
+  .del-btn:hover { background: var(--red-dim); color: var(--red); }
+  .empty-state { text-align: center; padding: 3rem; color: var(--muted); font-family: var(--mono); font-size: 13px; }
+
+  /* Task Matrix (Detail View) */
+  .task-matrix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 15px; align-items: start; }
+  .matrix-col { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; max-height: 60vh; }
+  .matrix-header { padding: 12px; font-family: var(--mono); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .matrix-header.todo { color: var(--muted2); }
+  .matrix-header.doing { color: var(--blue); }
+  .matrix-header.done { color: var(--green); }
+  .matrix-count { background: var(--bg); padding: 2px 6px; border-radius: 6px; font-size: 10px; color: var(--muted); }
+  .matrix-body { padding: 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; flex-grow: 1; min-height: 120px; }
+  
+  .matrix-item { background: var(--bg); border: 1px solid var(--border2); border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 10px; transition: border-color 0.15s, transform 0.1s; }
+  .matrix-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .matrix-item:focus-within { border-color: var(--green); }
+  .matrix-item-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .matrix-item textarea { width: 100%; background: transparent; border: none; color: var(--text); font-family: var(--font); font-size: 13px; resize: none; outline: none; line-height: 1.4; }
+  .matrix-actions { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border2); padding-top: 10px; margin-top: 2px; }
+  
+  .btn-move { background: var(--surface); color: var(--text); border: 1px solid var(--border2); padding: 5px 10px; border-radius: 4px; font-family: var(--mono); font-size: 9px; font-weight: 700; text-transform: uppercase; cursor: pointer; transition: all 0.15s; }
+  .btn-move:hover { background: var(--green); color: var(--bg); border-color: var(--green); }
+
+  /* Vault Styles */
+  .vault-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: 15px;
+  }
+  .asset-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .asset-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--border2);
+  }
+  .asset-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+  .asset-title { font-weight: 700; font-size: 15px; color: var(--text); margin-bottom: 4px; }
+  .asset-cat { font-family: var(--mono); font-size: 9px; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; font-weight: 600; letter-spacing: 0.05em; }
+  .cat-code { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue); }
+  .cat-preset { background: var(--purple-dim); color: var(--purple); border: 1px solid var(--purple); }
+  .cat-sop { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber); }
+  
+  .asset-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    margin-top: auto;
+  }
+
+  /* Asset Detail Editor View */
+  .asset-editor-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    height: calc(100vh - 170px);
+  }
+  .editor-pane {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .editor-header {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted2);
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .editor-textarea {
+    flex-grow: 1;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 16px;
+    resize: none;
+    outline: none;
+    line-height: 1.5;
+  }
+  .notes-textarea {
+    font-family: var(--font);
+    font-size: 14px;
+  }
+  
+  @media (max-width: 900px) {
+    .asset-editor-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>AGENCY OS</h1>
+      <p>CADE & MATT</p>
+    </div>
+    
+    <!-- Isolation Protocol: Profile Switcher -->
+    <div class="profile-switcher">
+      <button class="profile-btn" id="btn-prof-general" onclick="window.switchProfile('general')">GEN</button>
+      <button class="profile-btn" id="btn-prof-cade" onclick="window.switchProfile('cade')">CADE</button>
+      <button class="profile-btn" id="btn-prof-matt" onclick="window.switchProfile('matt')">MATT</button>
+    </div>
+
+    <nav class="nav-menu">
+      <button class="nav-btn active" onclick="switchView('dashboard')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" onclick="switchView('kanban')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line></svg>
+        Pipeline Board
+      </button>
+      <button class="nav-btn" onclick="switchView('tasks')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+        Project Tasks
+      </button>
+      <button class="nav-btn" onclick="switchView('crm')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+        Client CRM
+      </button>
+      <button class="nav-btn" onclick="switchView('finances')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+        Finances
+      </button>
+      <button class="nav-btn" onclick="switchView('vault')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+        Asset & SOP Vault
+      </button>
+    </nav>
+    <div class="system-status" id="sys-status">
+      <div class="status-dot"></div>
+      Connecting to OS...
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- VIEW: Dashboard -->
+    <div id="view-dashboard" class="view-section active">
+      <div class="view-header">
+        <h2>Command Center</h2>
+        <div style="display:flex; gap:10px;">
+          <button class="action-btn" style="background:transparent; border:1px solid var(--border2); color:var(--muted2);" onclick="window.exportBackup()">↓ Backup CSV</button>
+          <button class="action-btn" onclick="openModal('projectModal')">+ New Project</button>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-lbl">Total Pipeline (Active)</div>
+          <div class="metric-val" id="dash-pipeline">R0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Total Paid In</div>
+          <div class="metric-val g" id="dash-paid">R0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Total Expenses</div>
+          <div class="metric-val r" id="dash-expenses">R0</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl">Net Profit</div>
+          <div class="metric-val g" id="dash-profit">R0</div>
+        </div>
+      </div>
+      
+      <div class="metrics" style="grid-template-columns: 1fr 1fr;">
+        <div class="metric">
+          <div class="metric-lbl" style="border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 10px;">Recent Projects</div>
+          <div id="dash-recent-projects" class="empty-state" style="padding: 1rem;">Loading...</div>
+        </div>
+        <div class="metric">
+          <div class="metric-lbl" style="border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 10px;">Actionable Pending</div>
+          <div id="dash-pending-projects" class="empty-state" style="padding: 1rem;">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW: Kanban -->
+    <div id="view-kanban" class="view-section">
+      <div class="view-header">
+        <h2>Production Pipeline</h2>
+        <button class="action-btn" onclick="openModal('projectModal')">+ New Project</button>
+      </div>
+      <div class="kanban-board">
+        <!-- Columns rendered by JS -->
+      </div>
+    </div>
+
+    <!-- VIEW: Tasks -->
+    <div id="view-tasks" class="view-section">
+      <div class="view-header">
+        <h2>Action Items & Tasks</h2>
+        <div class="system-status online" style="background:transparent; padding:0;"><div class="status-dot"></div> Cross-synced to Active Projects</div>
+      </div>
+      <div class="task-grid" id="tasks-container">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- VIEW: CRM -->
+    <div id="view-crm" class="view-section">
+      <div class="view-header">
+        <h2>Client Directory</h2>
+        <button class="action-btn" onclick="openModal('projectModal')">+ Add Client (via Project)</button>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date Added</th>
+            <th>Client Name</th>
+            <th>Contact</th>
+            <th>Active Projects</th>
+            <th>Drive & GitHub</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="crm-table-body">
+          <!-- Rendered by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- VIEW: Finances -->
+    <div id="view-finances" class="view-section">
+      <div class="view-header">
+        <h2>Expense Ledger</h2>
+        <button class="action-btn" style="background:var(--red);" onclick="openModal('expenseModal')">- Log Expense</button>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Item / Description</th>
+            <th>Amount (R)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="finances-table-body">
+          <!-- Rendered by JS -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- VIEW: Vault Master List -->
+    <div id="view-vault" class="view-section">
+      <div class="view-header">
+        <h2>Asset & SOP Vault</h2>
+        <button class="action-btn" style="background:var(--blue);" onclick="openModal('assetModal')">+ Store Asset</button>
+      </div>
+      <div class="vault-grid" id="vault-container">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <!-- VIEW: Asset Editor Detail -->
+    <div id="view-asset-detail" class="view-section">
+      <!-- Rendered by JS -->
+    </div>
+
+  </main>
+
+  <!-- Modals -->
+  <div class="modal-overlay" id="projectModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">New Project & Client</h3>
+        <button class="close-modal" onclick="closeModal('projectModal')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Client / Brand Name</label>
+        <input type="text" id="inp-p-name" placeholder="e.g. Mama's Salon">
+      </div>
+      <div class="form-group">
+        <label>Project Value (R)</label>
+        <input type="number" id="inp-p-amt" placeholder="5000">
+      </div>
+      <div class="form-group">
+        <label>Payment Status</label>
+        <select id="inp-p-status">
+          <option value="pending">Pending Payment</option>
+          <option value="paid">Paid Full / Deposit</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Client Email / Contact</label>
+        <input type="text" id="inp-p-contact" placeholder="contact@client.com">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="inp-p-date">
+      </div>
+      <div class="form-group">
+        <label>Google Drive / Asset Link</label>
+        <input type="url" id="inp-p-link" placeholder="https://drive.google.com/...">
+      </div>
+      <div class="form-group">
+        <label>GitHub Repository</label>
+        <input type="url" id="inp-p-github" placeholder="https://github.com/cade-matt/...">
+      </div>
+      <button class="btn-submit" onclick="submitProject(this)">Deploy to Pipeline</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="expenseModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Log Expense</h3>
+        <button class="close-modal" onclick="closeModal('expenseModal')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Expense Item</label>
+        <input type="text" id="inp-e-item" placeholder="e.g. Hostinger Domain, Webflow">
+      </div>
+      <div class="form-group">
+        <label>Amount (R)</label>
+        <input type="number" id="inp-e-amt" placeholder="450">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="inp-e-date">
+      </div>
+      <button class="btn-submit" style="background:var(--red);" onclick="submitExpense(this)">Log Deduction</button>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="assetModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 class="modal-title">Store New Asset</h3>
+        <button class="close-modal" onclick="closeModal('assetModal')">&times;</button>
+      </div>
+      <div class="form-group">
+        <label>Asset Title</label>
+        <input type="text" id="inp-a-title" placeholder="e.g. Smooth Scroll CSS, Launch Checklist">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="inp-a-cat">
+          <option value="code">Code Snippet (CSS/JS)</option>
+          <option value="preset">Production Preset (DaVinci/Video)</option>
+          <option value="sop">Standard Operating Procedure (Checklists)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Content / Code</label>
+        <textarea id="inp-a-content" placeholder="Paste your code or procedures here..."></textarea>
+      </div>
+      <button class="btn-submit" style="background:var(--blue);" onclick="submitAsset(this)">Encrypt to Vault</button>
+    </div>
+  </div>
+
+  <!-- Firebase & Core Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // 0. Global Utilities
+    window.fmt = (n) => 'R' + Number(n).toLocaleString('en-ZA');
+    window.switchView = (viewId) => {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + viewId).classList.add('active');
+      
+      const navBtn = Array.from(document.querySelectorAll('.nav-btn')).find(btn => btn.getAttribute('onclick').includes(`'${viewId}'`));
+      if(navBtn) navBtn.classList.add('active');
+    };
+    window.openModal = (id) => document.getElementById(id).classList.add('active');
+    window.closeModal = (id) => document.getElementById(id).classList.remove('active');
+
+    // 1. Core Config
+    let firebaseConfig = {};
+    try { 
+      firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}'); 
+    } catch(e) { console.warn("Using default config mode."); }
+    
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'cade-matt-agency-os';
+
+    let app, auth, db;
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    } catch (e) {
+      console.error("Cloud Database Offline.");
+    }
+
+    if (window.location.protocol === 'file:') {
+      console.warn("Local execution detected. Bypassing cloud sync to allow offline usage.");
+      db = null; 
+      auth = null;
+      document.getElementById('sys-status').innerHTML = '<div class="status-dot" style="background:var(--amber);"></div> Local Mode (Auto-Saving)';
+    }
+
+    // 2. State Management & Isolation Logic
+    let currentUser = null;
+    let projects = JSON.parse(localStorage.getItem('agency_os_projects')) || [];
+    let expenses = JSON.parse(localStorage.getItem('agency_os_expenses')) || [];
+    let tasks = JSON.parse(localStorage.getItem('agency_os_tasks')) || [];
+    let assets = JSON.parse(localStorage.getItem('agency_os_assets')) || [];
+    
+    let unsubProjects = null;
+    let unsubExpenses = null;
+    let unsubTasks = null;
+    let unsubAssets = null;
+    
+    let activeTaskProjectId = null;
+    let activeAssetId = null;
+    let openNotes = new Set(); 
+
+    // Initialize Profile State
+    window.currentProfile = localStorage.getItem('agency_os_profile') || 'general';
+
+    window.switchProfile = (profileId) => {
+      window.currentProfile = profileId;
+      localStorage.setItem('agency_os_profile', profileId);
+      
+      // Update Button UI
+      document.querySelectorAll('.profile-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.getElementById('btn-prof-' + profileId);
+      if(activeBtn) activeBtn.classList.add('active');
+      
+      // Reset active deep views to prevent cross-contamination
+      activeTaskProjectId = null;
+      activeAssetId = null;
+      
+      renderAll();
+    };
+
+    // Data Filtering Helpers (The Isolation Layer)
+    const getProj = () => projects.filter(p => (p.profile || 'general') === window.currentProfile);
+    const getExp = () => expenses.filter(e => (e.profile || 'general') === window.currentProfile);
+    const getTsk = () => tasks.filter(t => (t.profile || 'general') === window.currentProfile);
+    const getAst = () => assets.filter(a => (a.profile || 'general') === window.currentProfile);
+
+    function saveLocal() {
+      localStorage.setItem('agency_os_projects', JSON.stringify(projects));
+      localStorage.setItem('agency_os_expenses', JSON.stringify(expenses));
+      localStorage.setItem('agency_os_tasks', JSON.stringify(tasks));
+      localStorage.setItem('agency_os_assets', JSON.stringify(assets));
+    }
+
+    const kanbanStages = [
+      { id: 'lead', name: 'Lead / Scoping', color: 'var(--amber)' },
+      { id: 'dev', name: 'In Development', color: 'var(--blue)' },
+      { id: 'review', name: 'Awaiting Feedback', color: 'var(--purple)' },
+      { id: 'delivered', name: 'Delivered', color: 'var(--green)' }
+    ];
+
+    const vaultCategories = {
+      'code': { label: 'Code Snippet', class: 'cat-code' },
+      'preset': { label: 'Video Preset', class: 'cat-preset' },
+      'sop': { label: 'SOP / Workflow', class: 'cat-sop' }
+    };
+
+    // 3. Init Auth
+    const initAuth = async () => {
+      if (!auth) return;
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (e) {
+        console.error("Auth Exception:", e);
+      }
+    };
+    initAuth();
+
+    if (auth) {
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        const statusEl = document.getElementById('sys-status');
+        if (user) {
+          statusEl.classList.add('online');
+          statusEl.innerHTML = '<div class="status-dot"></div> OS Online & Synced';
+          bootSystem();
+        } else {
+          statusEl.classList.remove('online');
+          statusEl.innerHTML = '<div class="status-dot"></div> System Offline';
+        }
+      });
+    } else {
+      // Set correct profile button active on boot
+      window.switchProfile(window.currentProfile);
+    }
+
+    // 4. Data Sync
+    function bootSystem() {
+      if (!currentUser || !db) return;
+      
+      // Set correct profile button active on boot
+      window.switchProfile(window.currentProfile);
+
+      if (unsubProjects) unsubProjects();
+      if (unsubExpenses) unsubExpenses();
+      if (unsubTasks) unsubTasks();
+      if (unsubAssets) unsubAssets();
+
+      const projRef = collection(db, 'artifacts', appId, 'public', 'data', 'projects');
+      unsubProjects = onSnapshot(projRef, (snap) => {
+        projects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocal(); 
+        renderAll();
+      }, err => console.error("Sync Error:", err));
+
+      const expRef = collection(db, 'artifacts', appId, 'public', 'data', 'expenses');
+      unsubExpenses = onSnapshot(expRef, (snap) => {
+        expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocal();
+        renderAll();
+      }, err => console.error("Sync Error:", err));
+
+      const tasksRef = collection(db, 'artifacts', appId, 'public', 'data', 'tasks');
+      unsubTasks = onSnapshot(tasksRef, (snap) => {
+        tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocal();
+        renderAll();
+      }, err => console.error("Sync Error:", err));
+
+      const assetsRef = collection(db, 'artifacts', appId, 'public', 'data', 'assets');
+      unsubAssets = onSnapshot(assetsRef, (snap) => {
+        assets = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        saveLocal();
+        renderAll();
+      }, err => console.error("Sync Error:", err));
+    }
+
+    // 6. Rendering Logic
+    function renderAll() {
+      renderDashboard();
+      renderKanban();
+      renderTasks();
+      renderCRM();
+      renderFinances();
+      renderVault();
+      if (activeAssetId) renderAssetDetail();
+    }
+
+    function renderDashboard() {
+      const activePipeline = getProj().filter(p => p.stage !== 'delivered').reduce((sum, p) => sum + Number(p.amt), 0);
+      const totalPaid = getProj().filter(p => p.status === 'paid').reduce((sum, p) => sum + Number(p.amt), 0);
+      const totalExp = getExp().reduce((sum, e) => sum + Number(e.amt), 0);
+      const netProfit = totalPaid - totalExp;
+
+      document.getElementById('dash-pipeline').textContent = fmt(activePipeline);
+      document.getElementById('dash-paid').textContent = fmt(totalPaid);
+      document.getElementById('dash-expenses').textContent = fmt(totalExp);
+      document.getElementById('dash-profit').textContent = fmt(netProfit);
+
+      const recentHTML = getProj().slice().sort((a,b)=>b.ts - a.ts).slice(0,3).map(p => `
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px;">
+          <span>${p.name}</span> <span style="font-family:var(--mono);">${fmt(p.amt)}</span>
+        </div>
+      `).join('') || '<div class="empty-state" style="padding:0;text-align:left;">No projects yet.</div>';
+      document.getElementById('dash-recent-projects').innerHTML = recentHTML;
+
+      const pendingHTML = getProj().filter(p => p.status === 'pending').map(p => `
+        <div style="display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px; color:var(--amber);">
+          <span>${p.name}</span> <span style="font-family:var(--mono);">${fmt(p.amt)}</span>
+        </div>
+      `).join('') || '<div class="empty-state" style="padding:0;text-align:left;">No pending payments.</div>';
+      document.getElementById('dash-pending-projects').innerHTML = pendingHTML;
+    }
+
+    function renderKanban() {
+      const board = document.querySelector('.kanban-board');
+      board.innerHTML = kanbanStages.map(stage => {
+        const stageProjects = getProj().filter(p => p.stage === stage.id).sort((a,b) => b.ts - a.ts);
+        
+        return `
+          <div class="kanban-col" ondragover="window.allowDrop(event)" ondrop="window.drop(event, '${stage.id}')">
+            <div class="col-header" style="border-top: 3px solid ${stage.color}">
+              <span>${stage.name}</span>
+              <span class="col-count">${stageProjects.length}</span>
+            </div>
+            <div class="col-body">
+              ${stageProjects.map(p => `
+                <div class="k-card" draggable="true" ondragstart="window.drag(event, '${p.id}')">
+                  <div class="k-card-title">${p.name}</div>
+                  <div class="k-card-meta">
+                    <span class="k-card-amt">${fmt(p.amt)}</span>
+                    <div style="display:flex; align-items:center; gap:6px;">
+                      <span style="font-size:9px; color:var(--muted2);">${new Date(p.ts).toLocaleDateString('en-ZA')}</span>
+                      <span class="badge ${p.status === 'paid' ? 'b-paid' : 'b-pending'}">${p.status.toUpperCase()}</span>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasks-container');
+      const activeProjects = getProj().filter(p => p.stage !== 'delivered').sort((a,b) => b.ts - a.ts);
+
+      if(activeProjects.length === 0) {
+        container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">No active projects in the pipeline. Deploy a project to generate workflow lists.</div>';
+        return;
+      }
+
+      if (activeTaskProjectId) {
+        const p = activeProjects.find(proj => proj.id === activeTaskProjectId);
+        if (!p) { activeTaskProjectId = null; renderTasks(); return; } 
+
+        const pTasks = getTsk().filter(t => t.projectId === p.id).sort((a,b) => a.ts - b.ts);
+        
+        const todoTasks = pTasks.filter(t => t.status === 'todo');
+        const doingTasks = pTasks.filter(t => t.status === 'doing');
+        const doneTasks = pTasks.filter(t => t.status === 'done');
+
+        const renderCard = (t) => `
+          <div class="matrix-item" style="border-left: 3px solid ${t.pri === 'p1' ? 'var(--red)' : t.pri === 'p2' ? 'var(--amber)' : 'var(--border2)'}; opacity: ${t.status === 'done' ? '0.6' : '1'};">
+            <div class="matrix-item-top">
+              <span style="font-family:var(--mono); font-size:10px; color:${t.pri === 'p1' ? 'var(--red)' : t.pri === 'p2' ? 'var(--amber)' : 'var(--muted)'}; font-weight:700;">${t.pri ? t.pri.toUpperCase() : 'P3'}</span>
+              <button class="del-btn" style="padding:0; font-size:14px; line-height:1;" onclick="window.delTask('${t.id}')">✕</button>
+            </div>
+            <textarea rows="2" onchange="window.updateTaskText('${t.id}', this.value)" title="Click to edit task">${t.text}</textarea>
+            <div class="matrix-actions">
+              <span style="font-family:var(--mono); font-size:9px; color:var(--muted2);">${new Date(t.ts).toLocaleDateString('en-ZA').slice(0,5)}</span>
+              <button class="btn-move" onclick="window.cycleTask('${t.id}', '${t.status}')">
+                ${t.status === 'todo' ? 'DOING →' : t.status === 'doing' ? 'DONE →' : '↺ RESET'}
+              </button>
+            </div>
+          </div>
+        `;
+        
+        container.innerHTML = `
+          <div style="grid-column: 1/-1; margin-bottom: 5px;">
+            <button class="action-btn" style="background:var(--surface2); color:var(--text); border:1px solid var(--border2);" onclick="window.closeTaskProject()">
+              ← Back to Project Roster
+            </button>
+          </div>
+          
+          <div class="task-board" style="grid-column: 1/-1;">
+            <div class="task-board-header" style="flex-wrap: wrap; gap: 15px;">
+              <div>
+                <div class="task-board-title" style="font-size: 20px;">${p.name}</div>
+                <span class="badge ${p.status === 'paid' ? 'b-paid' : 'b-pending'}" style="margin-top:5px;">${kanbanStages.find(s=>s.id===p.stage)?.name || 'Pipeline'}</span>
+              </div>
+              <div class="task-input-row" style="background:var(--bg); padding:8px; border-radius:8px; border:1px solid var(--border2); flex-grow: 1; max-width: 500px;">
+                <select id="inp-task-pri-${p.id}" style="background:transparent; border:none; color:var(--muted2); font-family:var(--mono); font-size:11px; outline:none; cursor:pointer;">
+                  <option value="p3">P3 (Low)</option>
+                  <option value="p2">P2 (Med)</option>
+                  <option value="p1" style="color:var(--red);">P1 (High)</option>
+                </select>
+                <input type="text" id="inp-task-${p.id}" style="border:none; background:transparent;" placeholder="Deploy new variable & hit Enter..." onkeydown="if(event.key === 'Enter') window.addTask('${p.id}')">
+                <button class="action-btn" style="padding: 6px 12px; font-size: 11px;" onclick="window.addTask('${p.id}')">DEPLOY</button>
+              </div>
+            </div>
+
+            <div class="task-matrix">
+              <div class="matrix-col">
+                <div class="matrix-header todo">
+                  <span>To Do</span>
+                  <span class="matrix-count">${todoTasks.length}</span>
+                </div>
+                <div class="matrix-body">
+                  ${todoTasks.length === 0 ? '<div style="font-size:11px; color:var(--muted); font-family:var(--mono); text-align:center; margin-top:20px;">Queue empty.</div>' : ''}
+                  ${todoTasks.map(renderCard).join('')}
+                </div>
+              </div>
+              <div class="matrix-col">
+                <div class="matrix-header doing">
+                  <span>Doing</span>
+                  <span class="matrix-count">${doingTasks.length}</span>
+                </div>
+                <div class="matrix-body">
+                  ${doingTasks.map(renderCard).join('')}
+                </div>
+              </div>
+              <div class="matrix-col">
+                <div class="matrix-header done">
+                  <span>Done</span>
+                  <span class="matrix-count">${doneTasks.length}</span>
+                </div>
+                <div class="matrix-body">
+                  ${doneTasks.map(renderCard).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div style="grid-column: 1/-1;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Project Roster</th>
+                <th>Phase</th>
+                <th>Execution Progress</th>
+                <th>Variables Open</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${activeProjects.map(p => {
+                const pTasks = getTsk().filter(t => t.projectId === p.id);
+                const doneTasks = pTasks.filter(t => t.status === 'done').length;
+                const totalTasks = pTasks.length;
+                const progPercent = totalTasks === 0 ? 0 : Math.round((doneTasks/totalTasks)*100);
+                
+                return `
+                  <tr onclick="window.openTaskProject('${p.id}')">
+                    <td style="font-weight:700; color:var(--text);">${p.name}</td>
+                    <td><span class="badge ${p.status === 'paid' ? 'b-paid' : 'b-pending'}">${kanbanStages.find(s=>s.id===p.stage)?.name || 'Pipeline'}</span></td>
+                    <td style="width: 35%;">
+                      <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="flex-grow:1; height:6px; background:var(--bg); border-radius:3px; overflow:hidden; border:1px solid var(--border);">
+                          <div style="height:100%; background:${progPercent === 100 ? 'var(--green)' : 'var(--blue)'}; width:${progPercent}%; transition:width 0.4s cubic-bezier(0.4, 0, 0.2, 1);"></div>
+                        </div>
+                        <span style="font-family:var(--mono); font-size:11px; color:var(--muted2); width:35px; text-align:right;">${progPercent}%</span>
+                      </div>
+                    </td>
+                    <td style="font-family:var(--mono); font-size:12px; color:${totalTasks - doneTasks > 0 ? 'var(--amber)' : 'var(--muted)'};">${totalTasks - doneTasks} open</td>
+                    <td style="text-align:right; font-family:var(--mono); font-size:11px; color:var(--muted2);">Enter Matrix →</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderCRM() {
+      const tbody = document.getElementById('crm-table-body');
+      if(getProj().length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No clients in directory. Add a project to start.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = getProj().sort((a,b) => b.ts - a.ts).map(p => `
+        <tr style="position:relative; z-index:2;">
+          <td style="font-family:var(--mono); color:var(--muted2);">${new Date(p.ts).toLocaleDateString('en-ZA')}</td>
+          <td style="font-weight:600; color:var(--text);">${p.name}</td>
+          <td style="font-family:var(--mono); color:var(--muted2);">${p.contact || '—'}</td>
+          <td><span style="padding:2px 6px; background:var(--surface2); border-radius:4px;">${kanbanStages.find(s=>s.id===p.stage)?.name || p.stage}</span></td>
+          <td>
+            <div style="display:flex; flex-direction:column; gap:4px;">
+              ${p.link ? `<a href="${p.link}" target="_blank" class="link-btn">Drive Folder</a>` : '<span style="color:var(--muted); font-size:11px;">No Drive</span>'}
+              ${p.github ? `<a href="${p.github}" target="_blank" class="link-btn" style="color:var(--muted2);">GitHub Repo</a>` : ''}
+            </div>
+          </td>
+          <td style="text-align:right;">
+            <button class="action-btn" style="background:var(--blue-dim); color:var(--blue); border:1px solid var(--blue); padding:4px 8px; font-size:10px; display:inline-flex; align-items:center; gap:4px; margin-right:8px;" onclick="window.generateInvoice('${p.id}')">
+              INVOICE ↓
+            </button>
+            <button class="action-btn" style="background:var(--surface2); color:var(--muted2); border:1px solid var(--border2); padding:4px 8px; font-size:10px; display:inline-flex; align-items:center; gap:4px; margin-right:8px;" onclick="window.toggleNotes('${p.id}')">
+              NOTES <span style="font-size:8px;">${openNotes.has(p.id) ? '▲' : '▼'}</span>
+            </button>
+            <button class="del-btn" onclick="window.delProject('${p.id}')" title="Delete Client/Project">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+            </button>
+          </td>
+        </tr>
+        <tr id="notes-${p.id}" style="display: ${openNotes.has(p.id) ? 'table-row' : 'none'}; transform: translateY(-4px);">
+          <td colspan="6" style="padding: 12px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px;">
+            <div style="font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Project Ledger / Notes</div>
+            <textarea style="width: 100%; min-height: 80px; background: var(--bg); color: var(--text); border: 1px solid var(--border2); border-radius: 6px; padding: 10px; font-family: var(--font); font-size: 13px; resize: vertical; outline: none; transition: border-color 0.15s;" placeholder="Log brand hex codes, meeting notes, scope details..." onchange="window.updateProjectNotes('${p.id}', this.value)">${p.notes || ''}</textarea>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderFinances() {
+      const tbody = document.getElementById('finances-table-body');
+      if(getExp().length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No expenses logged. High margins!</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = getExp().sort((a,b) => b.ts - a.ts).map(e => `
+        <tr>
+          <td style="font-family:var(--mono); color:var(--muted2);">${new Date(e.ts).toLocaleDateString()}</td>
+          <td style="font-weight:500;">${e.item}</td>
+          <td style="font-family:var(--mono); color:var(--red);">${fmt(e.amt)}</td>
+          <td style="text-align:right;">
+            <button class="del-btn" onclick="window.delExpense('${e.id}')">
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14H6L5 6"></path></svg>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderVault() {
+      const container = document.getElementById('vault-container');
+      if (getAst().length === 0) {
+        container.innerHTML = '<div class="empty-state" style="grid-column: 1/-1;">Vault is empty. Store a snippet, preset, or procedure.</div>';
+        return;
+      }
+
+      container.innerHTML = getAst().sort((a,b) => b.ts - a.ts).map(asset => {
+        const cat = vaultCategories[asset.cat] || vaultCategories['code'];
+        
+        return `
+          <div class="asset-card" onclick="window.openAsset('${asset.id}')">
+            <div class="asset-header">
+              <div>
+                <div class="asset-title">${asset.title}</div>
+                <span class="asset-cat ${cat.class}">${cat.label}</span>
+              </div>
+              <button class="del-btn" style="padding:0; margin-top:-5px;" onclick="event.stopPropagation(); window.delAsset('${asset.id}')">✕</button>
+            </div>
+            <div class="asset-footer">
+              <span style="font-family:var(--mono); font-size:10px; color:var(--muted2);">${new Date(asset.ts).toLocaleDateString('en-ZA')}</span>
+              <span style="font-family:var(--mono); font-weight:700; font-size:10px; color:var(--blue);">OPEN VAULT →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAssetDetail() {
+      const container = document.getElementById('view-asset-detail');
+      const asset = getAst().find(a => a.id === activeAssetId);
+      
+      if (!asset) {
+        window.switchView('vault');
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="view-header" style="margin-bottom: 1.5rem; border-bottom: none; padding-bottom: 0;">
+          <div style="display:flex; align-items:center; gap:15px;">
+            <button class="action-btn" style="background:var(--surface2); color:var(--text); border:1px solid var(--border2);" onclick="window.closeAsset()">← Vault Matrix</button>
+            <h2 style="font-size: 22px;">${asset.title}</h2>
+            <span class="asset-cat ${vaultCategories[asset.cat].class}">${vaultCategories[asset.cat].label}</span>
+          </div>
+          <button class="action-btn" style="background:var(--blue); color:#000;" onclick="window.copyAsset('${asset.id}', this)">COPY DATA</button>
+        </div>
+
+        <div class="asset-editor-grid">
+          <!-- Left: The Code / Core Data -->
+          <div class="editor-pane">
+            <div class="editor-header">
+              <span>Source / Data</span>
+              <span style="color:var(--green); font-size: 9px;">Auto-Saving</span>
+            </div>
+            <textarea class="editor-textarea" id="asset-code-${asset.id}" onchange="window.updateAssetData('${asset.id}', 'content', this.value)" spellcheck="false" placeholder="Paste CSS, JSON, or Presets here...">${asset.content || ''}</textarea>
+          </div>
+
+          <!-- Right: Operating Notes / Bullet Gen -->
+          <div class="editor-pane">
+            <div class="editor-header">
+              <span>Execution Notes</span>
+              <span style="color:var(--amber); font-size: 9px;">Bullet Auto-Gen Active (Enter)</span>
+            </div>
+            <textarea class="editor-textarea notes-textarea" id="asset-notes-${asset.id}" onkeydown="window.handleBulletPoint(event)" onchange="window.updateAssetData('${asset.id}', 'notes', this.value)" placeholder="• Log SOP steps or deployment rules here...">${asset.notes || ''}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    // PDF INVOICE ENGINE (jsPDF)
+    window.generateInvoice = (projectId) => {
+      const p = projects.find(x => x.id === projectId);
+      if(!p) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      
+      const primaryDark = [13, 13, 13];
+      const invId = "INV-" + p.ts.toString().slice(-6);
+      const dateStr = new Date().toLocaleDateString('en-ZA');
+
+      // Header
+      doc.setFontSize(28);
+      doc.setFont("helvetica", "bold");
+      doc.text("INVOICE", 14, 25);
+
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("CADE & MATT AGENCY", 14, 34);
+      doc.setFont("helvetica", "normal");
+      doc.text("Bluff, KwaZulu-Natal", 14, 39);
+      doc.text("South Africa", 14, 44);
+
+      // Meta Data (Right Aligned)
+      doc.setFont("helvetica", "bold");
+      doc.text(`Invoice Number:`, 130, 34);
+      doc.text(`Date of Issue:`, 130, 39);
+      doc.text(`Payment Status:`, 130, 44);
+      
+      doc.setFont("helvetica", "normal");
+      doc.text(invId, 165, 34);
+      doc.text(dateStr, 165, 39);
+      doc.text(p.status.toUpperCase(), 165, 44);
+
+      // Client Data
+      doc.setFont("helvetica", "bold");
+      doc.text("BILLED TO:", 14, 60);
+      doc.setFont("helvetica", "normal");
+      doc.text(p.name, 14, 65);
+      if (p.contact) doc.text(p.contact, 14, 70);
+
+      // Financial Table
+      doc.autoTable({
+        startY: 85,
+        head: [['Description', 'Total']],
+        body: [
+          [`Project Execution: ${p.name}\nWeb Development, Design & Deployment Services`, fmt(p.amt)],
+        ],
+        theme: 'plain',
+        headStyles: { fillColor: primaryDark, textColor: [255, 255, 255], fontStyle: 'bold', halign: 'left' },
+        styles: { fontSize: 11, cellPadding: 8, textColor: primaryDark },
+        columnStyles: { 1: { halign: 'right', fontStyle: 'bold' } }
+      });
+
+      const finalY = doc.lastAutoTable.finalY || 85;
+      
+      // Total Calculation
+      doc.setFontSize(14);
+      doc.setFont("helvetica", "bold");
+      doc.text(`TOTAL DUE:`, 130, finalY + 20);
+      doc.text(`${fmt(p.amt)}`, 196, finalY + 20, { align: 'right' });
+
+      // Footer / Payment Terms
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("PAYMENT INSTRUCTIONS", 14, finalY + 40);
+      doc.setFontSize(9);
+      doc.setFont("helvetica", "normal");
+      doc.text("Bank Name: [Insert Bank]\nAccount Name: Cade & Matt\nAccount Number: [Insert Account #]\nBranch Code: [Insert Code]", 14, finalY + 46);
+      
+      doc.setFont("helvetica", "italic");
+      doc.setTextColor(100, 100, 100);
+      doc.text("Please use invoice number as payment reference.", 14, finalY + 65);
+
+      // Trigger Download
+      doc.save(`Invoice_${p.name.replace(/\s+/g, '_')}_${invId}.pdf`);
+    };
+
+    // 7. CRM CRM Mechanics
+    window.toggleNotes = (id) => {
+      const el = document.getElementById(`notes-${id}`);
+      if (openNotes.has(id)) {
+        openNotes.delete(id);
+      } else {
+        openNotes.add(id);
+      }
+      renderCRM();
+    };
+
+    window.updateProjectNotes = async (projectId, text) => {
+      if(!currentUser && db) return;
+      
+      if (db) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'projects', projectId), { notes: text.trim() });
+      } else {
+        const p = projects.find(x => x.id === projectId);
+        if(p) {
+          p.notes = text.trim();
+          saveLocal();
+        }
+      }
+    };
+
+    // 8. Drag and Drop Mechanics
+    window.drag = (ev, id) => {
+      ev.dataTransfer.setData("text/plain", id);
+      ev.target.style.opacity = '0.5';
+    };
+    window.allowDrop = (ev) => {
+      ev.preventDefault();
+    };
+    window.drop = async (ev, newStage) => {
+      ev.preventDefault();
+      const id = ev.dataTransfer.getData("text/plain");
+      if(!id) return;
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      const pIndex = projects.findIndex(p => p.id === id);
+      if(pIndex > -1) {
+        projects[pIndex].stage = newStage;
+        if (!db) saveLocal();
+      }
+      
+      renderKanban(); 
+      renderCRM();
+
+      if (db) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'projects', id);
+          await updateDoc(ref, { stage: newStage });
+        } catch(e) { console.error("Drag Drop Save Error", e); }
+      }
+    };
+    
+    document.addEventListener('dragend', (e) => { if(e.target.classList.contains('k-card')) e.target.style.opacity = '1'; });
+
+    // 9. CRUD Operations
+    window.submitProject = async (btn) => {
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      const name = document.getElementById('inp-p-name').value.trim();
+      const amt = document.getElementById('inp-p-amt').value;
+      const status = document.getElementById('inp-p-status').value;
+      const contact = document.getElementById('inp-p-contact').value.trim();
+      const link = document.getElementById('inp-p-link').value.trim();
+      const github = document.getElementById('inp-p-github').value.trim();
+      const dateVal = document.getElementById('inp-p-date').value;
+
+      if(!name || !amt) { alert("Name and Amount required."); return; }
+
+      if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.textContent = 'Deploying...'; }
+
+      const ts = dateVal ? new Date(dateVal).getTime() : Date.now();
+      const payload = {
+        name, amt: Number(amt), status, contact, link, github,
+        stage: 'lead', ts: ts, notes: '',
+        profile: window.currentProfile // Tagged to active profile
+      };
+
+      try {
+        if (db) {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'projects'), payload);
+        } else {
+          payload.id = 'loc-p-' + Date.now();
+          projects.push(payload);
+          saveLocal();
+          renderAll();
+        }
+        document.getElementById('inp-p-name').value = '';
+        document.getElementById('inp-p-amt').value = '';
+        document.getElementById('inp-p-contact').value = '';
+        document.getElementById('inp-p-link').value = '';
+        document.getElementById('inp-p-github').value = '';
+        document.getElementById('inp-p-date').value = '';
+        closeModal('projectModal');
+      } catch(e) { 
+        console.error(e); 
+      } finally {
+        if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = 'Deploy to Pipeline'; }
+      }
+    };
+
+    window.submitExpense = async (btn) => {
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      const item = document.getElementById('inp-e-item').value.trim();
+      const amt = document.getElementById('inp-e-amt').value;
+      const dateVal = document.getElementById('inp-e-date').value;
+
+      if(!item || !amt) return;
+
+      if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.textContent = 'Logging...'; }
+
+      const ts = dateVal ? new Date(dateVal).getTime() : Date.now();
+      const payload = { 
+        item, amt: Number(amt), ts: ts,
+        profile: window.currentProfile // Tagged to active profile
+      };
+
+      try {
+        if (db) {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'expenses'), payload);
+        } else {
+          payload.id = 'loc-e-' + Date.now();
+          expenses.push(payload);
+          saveLocal();
+          renderAll();
+        }
+        document.getElementById('inp-e-item').value = '';
+        document.getElementById('inp-e-amt').value = '';
+        document.getElementById('inp-e-date').value = '';
+        closeModal('expenseModal');
+      } catch(e) { 
+        console.error(e); 
+      } finally {
+        if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = 'Log Deduction'; }
+      }
+    };
+
+    // VAULT LOGIC
+    window.submitAsset = async (btn) => {
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      const title = document.getElementById('inp-a-title').value.trim();
+      const cat = document.getElementById('inp-a-cat').value;
+      const content = document.getElementById('inp-a-content').value.trim();
+
+      if(!title || !content) return;
+
+      if (btn) { btn.disabled = true; btn.style.opacity = '0.5'; btn.textContent = 'Encrypting...'; }
+
+      const payload = { 
+        title, cat, content, notes: '', ts: Date.now(),
+        profile: window.currentProfile // Tagged to active profile
+      };
+
+      try {
+        if (db) {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'assets'), payload);
+        } else {
+          payload.id = 'loc-a-' + Date.now();
+          assets.push(payload);
+          saveLocal();
+          renderVault();
+        }
+        document.getElementById('inp-a-title').value = '';
+        document.getElementById('inp-a-content').value = '';
+        closeModal('assetModal');
+      } catch(e) { 
+        console.error(e); 
+      } finally {
+        if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.textContent = 'Encrypt to Vault'; }
+      }
+    };
+
+    window.openAsset = (id) => {
+      activeAssetId = id;
+      window.switchView('asset-detail');
+      renderAssetDetail();
+    };
+
+    window.closeAsset = () => {
+      activeAssetId = null;
+      window.switchView('vault');
+    };
+
+    window.updateAssetData = async (id, field, value) => {
+      if(!currentUser && db) return;
+      
+      if (db) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'assets', id), { [field]: value });
+      } else {
+        const a = assets.find(x => x.id === id);
+        if(a) {
+          a[field] = value;
+          saveLocal();
+        }
+      }
+    };
+
+    // Bullet point generator for SOPs/Notes
+    window.handleBulletPoint = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const el = e.target;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const value = el.value;
+        
+        el.value = value.substring(0, start) + '\n• ' + value.substring(end);
+        el.selectionStart = el.selectionEnd = start + 3;
+        
+        // Trigger manual change for auto-save
+        const event = new Event('change');
+        el.dispatchEvent(event);
+      }
+    };
+
+    window.copyAsset = (id, btn) => {
+      const codeInput = document.getElementById(`asset-code-${id}`);
+      let content = "";
+      
+      if (codeInput) {
+        content = codeInput.value; // Get from editor if open
+      } else {
+        const a = assets.find(x => x.id === id);
+        if(a) content = a.content; // Fallback to state
+      }
+
+      try {
+        navigator.clipboard.writeText(content).then(() => {
+          const originalText = btn.innerText;
+          btn.innerText = "COPIED!";
+          btn.style.color = "var(--green)";
+          if(btn.style.borderColor) btn.style.borderColor = "var(--green)";
+          setTimeout(() => {
+            btn.innerText = originalText;
+            btn.style.color = "";
+            btn.style.borderColor = "";
+          }, 1500);
+        });
+      } catch (err) {
+        const textArea = document.createElement("textarea");
+        textArea.value = content;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand("Copy");
+        textArea.remove();
+        
+        btn.innerText = "COPIED!";
+        btn.style.color = "var(--green)";
+        setTimeout(() => { btn.innerText = "COPY DATA"; btn.style.color = ""; }, 1500);
+      }
+    };
+
+    window.delProject = async (id) => {
+      if(!confirm("Delete this client project from the database?")) return;
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      if (db) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'projects', id));
+      } else {
+        projects = projects.filter(p => p.id !== id);
+        saveLocal();
+        renderAll();
+      }
+    };
+
+    window.delExpense = async (id) => {
+      if(!confirm("Delete this expense log?")) return;
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      if (db) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'expenses', id));
+      } else {
+        expenses = expenses.filter(e => e.id !== id);
+        saveLocal();
+        renderAll();
+      }
+    };
+
+    window.delAsset = async (id) => {
+      if(!confirm("Delete this asset from the Vault?")) return;
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      if (activeAssetId === id) window.closeAsset();
+
+      if (db) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'assets', id));
+      } else {
+        assets = assets.filter(a => a.id !== id);
+        saveLocal();
+        renderVault();
+      }
+    };
+
+    // Task & Workflow Operations
+    window.openTaskProject = (projectId) => {
+      activeTaskProjectId = projectId;
+      renderTasks();
+    };
+
+    window.closeTaskProject = () => {
+      activeTaskProjectId = null;
+      renderTasks();
+    };
+
+    window.addTask = async (projectId) => {
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      const input = document.getElementById(`inp-task-${projectId}`);
+      const priSelect = document.getElementById(`inp-task-pri-${projectId}`);
+      const text = input.value.trim();
+      const pri = priSelect ? priSelect.value : 'p3';
+      
+      if(!text) return;
+
+      input.disabled = true;
+      try {
+        if (db) {
+          await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'tasks'), {
+            projectId, text, status: 'todo', pri: pri, ts: Date.now(),
+            profile: window.currentProfile // Tagged to active profile
+          });
+        } else {
+          tasks.push({ 
+            id: 'loc-t-' + Date.now(), projectId, text, status: 'todo', pri: pri, ts: Date.now(),
+            profile: window.currentProfile 
+          });
+          saveLocal();
+          renderTasks();
+        }
+        input.value = '';
+      } catch(e) { 
+        console.error("Task deployment failed:", e); 
+      } finally { 
+        input.disabled = false; 
+        input.focus(); 
+      }
+    };
+
+    window.cycleTask = async (taskId, currentStatus) => {
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      const nextStatus = currentStatus === 'todo' ? 'doing' : currentStatus === 'doing' ? 'done' : 'todo';
+      
+      const tIndex = tasks.findIndex(t => t.id === taskId);
+      if(tIndex > -1) { 
+        tasks[tIndex].status = nextStatus;
+        if (!db) saveLocal();
+        renderTasks(); 
+      }
+
+      if (db) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId), { status: nextStatus });
+      }
+    };
+
+    window.updateTaskText = async (taskId, newText) => {
+      if(!newText.trim()) return;
+      if(!currentUser && db) return;
+      
+      if (db) {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId), { text: newText.trim() });
+      } else {
+        const t = tasks.find(x => x.id === taskId);
+        if(t) {
+          t.text = newText.trim();
+          saveLocal();
+        }
+      }
+    };
+
+    window.delTask = async (taskId) => {
+      if(!currentUser && db) { alert("Connecting to secure server... Please wait."); return; }
+      
+      if (db) {
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tasks', taskId));
+      } else {
+        tasks = tasks.filter(t => t.id !== taskId);
+        saveLocal();
+        renderTasks();
+      }
+    };
+
+    window.exportBackup = () => {
+      const activeProj = getProj();
+      const activeExp = getExp();
+
+      if (activeProj.length === 0 && activeExp.length === 0) {
+        alert("No data to backup for this profile.");
+        return;
+      }
+      
+      let csv = "Type,Name/Item,Amount (R),Status/Stage,Date\n";
+      
+      activeProj.forEach(p => {
+        csv += `Project,"${p.name}",${p.amt},${p.stage} / ${p.status},${new Date(p.ts).toLocaleDateString()}\n`;
+      });
+      
+      activeExp.forEach(e => {
+        csv += `Expense,"${e.item}",-${e.amt},Deducted,${new Date(e.ts).toLocaleDateString()}\n`;
+      });
+      
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `AgencyOS_${window.currentProfile.toUpperCase()}_Backup_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    };
+
+  </script>
+</body>
+</html>
